@@ -1,0 +1,41 @@
+# GLPI, sa base MySQL et Mailpit, sur DOCKER-HOST.
+# Reconstruit à partir des conteneurs réellement en service (docker ps) :
+#   glpi/glpi:11.0.12, mysql:8.4, axllent/mailpit:latest.
+# Les identifiants de base sont des marqueurs CHANGER_MOI à remplacer.
+# La connexion de GLPI à la base se règle au premier lancement (installeur web
+# de GLPI) en pointant sur le service "db", port 3306.
+services:
+  db:
+    image: mysql:8.4
+    container_name: glpi-db-1
+    environment:
+      MYSQL_ROOT_PASSWORD: CHANGER_MOI_root
+      MYSQL_DATABASE: glpi
+      MYSQL_USER: glpi
+      MYSQL_PASSWORD: CHANGER_MOI_glpi
+    volumes:
+      - glpi-db:/var/lib/mysql
+    restart: unless-stopped
+
+  glpi:
+    image: glpi/glpi:11.0.12
+    container_name: glpi-glpi-1
+    depends_on:
+      - db
+    ports:
+      - "192.168.20.10:8081:80"
+    volumes:
+      - glpi-data:/var/www/glpi/files
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: sae51-mailpit
+    ports:
+      - "192.168.20.10:1025:1025"   # SMTP
+      - "192.168.20.10:8025:8025"   # interface web
+    restart: unless-stopped
+
+volumes:
+  glpi-db:
+  glpi-data:

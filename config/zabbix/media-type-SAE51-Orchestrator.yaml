@@ -1,0 +1,77 @@
+zabbix_export:
+  version: '7.0'
+  media_types:
+    - name: SAE51-Orchestrator
+      type: WEBHOOK
+      parameters:
+        - name: Event
+          value: '{EVENT.NAME}'
+        - name: EventID
+          value: '{EVENT.ID}'
+        - name: Host
+          value: '{HOST.NAME}'
+        - name: Status
+          value: '{EVENT.VALUE}'
+        - name: Token
+          value: '{$SAE51_WEBHOOK_TOKEN}'
+        - name: URL
+          value: 'http://192.168.20.10:8090/event'
+      script: |
+        try {
+            var p = JSON.parse(value);
+            var req = new HttpRequest();
+        
+            req.addHeader('Content-Type: application/json');
+            req.addHeader('Authorization: Bearer ' + p.Token);
+        
+            var status = p.Status === '1' ? 'PROBLEM'
+                       : p.Status === '0' ? 'RECOVERY'
+                       : p.Status;
+        
+            var body = JSON.stringify({
+                host: p.Host,
+                status: status,
+                event: p.Event,
+                event_id: p.EventID
+            });
+        
+            var response = req.post(p.URL, body);
+        
+            if (req.getStatus() < 200 || req.getStatus() >= 300) {
+                throw 'HTTP ' + req.getStatus();
+            }
+        
+            var result = JSON.parse(response);
+        
+            if (!result.received) {
+                throw 'Evenement non confirme';
+            }
+        
+            return 'OK';
+        }
+        catch (error) {
+            throw 'SAE51 webhook: ' + error;
+        }
+      message_templates:
+        - event_source: TRIGGERS
+          operation_mode: PROBLEM
+          subject: 'Problem: {EVENT.NAME}'
+          message: |
+            Problem started at {EVENT.TIME} on {EVENT.DATE}
+            Problem name: {EVENT.NAME}
+            Host: {HOST.NAME}
+            Severity: {EVENT.SEVERITY}
+            Operational data: {EVENT.OPDATA}
+            Original problem ID: {EVENT.ID}
+            {TRIGGER.URL}
+        - event_source: TRIGGERS
+          operation_mode: RECOVERY
+          subject: 'Resolved in {EVENT.DURATION}: {EVENT.NAME}'
+          message: |
+            Problem has been resolved at {EVENT.RECOVERY.TIME} on {EVENT.RECOVERY.DATE}
+            Problem name: {EVENT.NAME}
+            Problem duration: {EVENT.DURATION}
+            Host: {HOST.NAME}
+            Severity: {EVENT.SEVERITY}
+            Original problem ID: {EVENT.ID}
+            {TRIGGER.URL}
