@@ -1,0 +1,19 @@
+services:
+  orchestrator:
+    image: python:3.12-alpine
+    container_name: sae51-orchestrator
+    restart: unless-stopped
+
+    command: ["python", "-u", "/app/app.py"]
+
+    volumes:
+      - ./app.py:/app/app.py:ro
+      - ./data:/data
+
+    env_file: .env
+
+    environment:
+      SMTP_HOST: 192.168.20.10
+
+    ports:
+      - "192.168.20.10:8090:8090"
