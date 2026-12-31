@@ -1,0 +1,12 @@
+# Secrets : ne jamais committer
+*.env
+.env
+*.pem
+*.key
+*_ed25519*
+id_*
+kaggle.json
+*token*
+*.secret
+__pycache__/
+*.pyc
